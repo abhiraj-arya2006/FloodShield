@@ -1,0 +1,5 @@
+time,queue,group,run,kind,seed,args,status,minutes,parameters,best_epoch,epochs,csi,pod,far,f1,best_csi,best_csi_margin,roc_auc,median_nse,median_kge
+2026-11-23 02:36,phase2,v1,stg_mamba_perlead_hf5,member,42.0,,ok,0.4,40673.0,6.0,14.0,0.50795,0.72565,0.37132,0.6737,0.50795,0.1,0.979,0.63507,0.56737
+2026-11-23 02:36,phase2,v1,stg_mamba_perlead_hf5_s1,member,1.0,,ok,0.4,40673.0,6.0,14.0,0.51858,0.82165,0.41564,0.68298,0.52858,-0.02,0.98057,0.64296,0.66822
+2026-11-23 02:36,phase2,v1,stg_mamba_perlead_hf5_s2,member,2.0,,ok,0.3,40673.0,11.0,19.0,0.50463,0.82581,0.43526,0.67077,0.51939,-0.09,0.97891,0.5996,0.67216
+2026-11-23 02:37,phase2,v1,v1_ens,ensemble_of_3,,,ok,,,,,0.52455,0.79755,0.39487,0.68814,0.52691,0.06,0.98046,0.669,0.67089

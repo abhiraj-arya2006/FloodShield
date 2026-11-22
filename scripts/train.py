@@ -54,6 +54,21 @@ def rp(p: str) -> Path:
     return path if path.is_absolute() else REPO_ROOT / path
 
 
+def apply_overrides(cfg: dict, items: list[str]) -> None:
+    """Apply 'a.b.c=value' overrides in place; value is parsed as YAML. The key must already exist."""
+    for item in items:
+        path, _, raw = item.partition("=")
+        if not raw:
+            raise SystemExit(f"override {item!r} must look like section.key=value")
+        keys, node = path.split("."), cfg
+        for k in keys[:-1]:
+            node = node[k]
+        if keys[-1] not in node:
+            raise SystemExit(f"override {path!r}: no such key in the config")
+        node[keys[-1]] = yaml.safe_load(raw)
+        print(f"override {path} = {node[keys[-1]]!r}", flush=True)
+
+
 def build_model(model_cfg: dict, node_ids: list[str], n_static: int, **overrides) -> STGMamba:
     edges = pd.read_csv(rp(model_cfg["graph"]["edges_file"]), dtype={"source": str, "target": str})
     cfg = config_from_yaml(model_cfg, model_cfg["input"]["feature_list"], n_static, len(node_ids), **overrides)
@@ -169,9 +184,18 @@ def main() -> int:
     parser.add_argument("--high-flow-weight", type=float, default=None)
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--run-name", default="stg_mamba")
+    parser.add_argument("--encoder", choices=["mamba", "lstm"], default=None)
+    parser.add_argument("--model-set", action="append", default=[], metavar="SECTION.KEY=VALUE",
+                        help="override configs/model.yaml, e.g. model.d_model=64 (repeatable)")
+    parser.add_argument("--train-set", action="append", default=[], metavar="SECTION.KEY=VALUE",
+                        help="override configs/training.yaml, e.g. optimizer.learning_rate=0.0003 (repeatable)")
     args = parser.parse_args()
 
     model_cfg, train_cfg = load_cfg("model.yaml"), load_cfg("training.yaml")
+    apply_overrides(model_cfg, args.model_set)
+    apply_overrides(train_cfg, args.train_set)
+    if args.encoder is not None:
+        model_cfg["model"]["encoder"] = args.encoder
     if args.graph is not None:
         model_cfg["graph"]["enabled"] = args.graph == "on"
     if args.decoder is not None:
@@ -228,6 +252,8 @@ def main() -> int:
                  z_threshold=z_threshold, on_epoch=on_epoch)
     summary = {**{k: v for k, v in result.items() if k != "history"}, "parameters": model.num_parameters(),
                "device": str(device), "graph_enabled": model_cfg["graph"]["enabled"], "decoder": decoder,
+               "encoder": model_cfg["model"].get("encoder", "mamba"),
+               "model_overrides": args.model_set, "train_overrides": args.train_set,
                "high_flow": high_flow,
                "future_rain_mode": train_cfg["future_rain"]["mode"], "seed": train_cfg["seed"],
                "seconds_per_epoch_median": float(np.median([r["epoch_seconds"] for r in result["history"]])),

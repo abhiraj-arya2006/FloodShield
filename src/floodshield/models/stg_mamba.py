@@ -27,6 +27,7 @@ from floodshield.models.layers import RiverGraphLayer, build_edge_tensors
 from floodshield.models.mamba_block import MambaEncoder
 
 DECODERS = ("last_step", "per_lead")
+ENCODERS = ("mamba", "lstm")   # lstm: the regional-LSTM baseline (Kratzert et al., 2019) in the same frame
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,21 @@ class STGMambaConfig:
     dt_min: float = 0.001
     dt_max: float = 0.1
     decoder: str = "last_step"
+    encoder: str = "mamba"
+    use_static: bool = True   # False: ablation without catchment attributes
+
+
+class LSTMEncoder(nn.Module):
+    """Causal (one-directional) LSTM over time, same [B*N, T, d] -> [B*N, T, d] shape as MambaEncoder."""
+
+    def __init__(self, d_model: int, num_layers: int, dropout: float):
+        super().__init__()
+        self.lstm = nn.LSTM(d_model, d_model, num_layers=num_layers, batch_first=True,
+                            dropout=dropout if num_layers > 1 else 0.0)
+        self.dropout = nn.Dropout(dropout)
+
+    def forward(self, z: torch.Tensor) -> torch.Tensor:
+        return self.dropout(self.lstm(z)[0])
 
 
 def config_from_yaml(model_cfg: dict, feature_list: Sequence[str], n_static: int, n_nodes: int,
@@ -64,6 +80,8 @@ def config_from_yaml(model_cfg: dict, feature_list: Sequence[str], n_static: int
         "graph_enabled": g["enabled"], "graph_layers": g["layers"], "graph_direction": g["direction"],
         "distance_scale_km": g["distance_scale_km"], "dt_min": m["dt_min"], "dt_max": m["dt_max"],
         "decoder": m.get("decoder", "last_step"),   # checkpoints older than this option are last_step
+        "encoder": m.get("encoder", "mamba"),       # checkpoints older than this option are mamba
+        "use_static": m.get("use_static", True),
     }
     values.update(overrides)
     return STGMambaConfig(**values)
@@ -85,12 +103,17 @@ class STGMamba(nn.Module):
         super().__init__()
         if cfg.decoder not in DECODERS:
             raise ValueError(f"decoder must be one of {DECODERS}, got {cfg.decoder!r}")
+        if cfg.encoder not in ENCODERS:
+            raise ValueError(f"encoder must be one of {ENCODERS}, got {cfg.encoder!r}")
         self.cfg = cfg
         d = cfg.d_model
         self.input_proj = nn.Linear(cfg.n_features + 1, d)   # weather channels + is_future
         self.static_proj = nn.Linear(cfg.n_static, d)
-        self.encoder = MambaEncoder(d, cfg.d_state, cfg.expand, cfg.d_conv, cfg.num_layers, cfg.dropout,
-                                    cfg.dt_min, cfg.dt_max)
+        if cfg.encoder == "lstm":
+            self.encoder = LSTMEncoder(d, cfg.num_layers, cfg.dropout)
+        else:
+            self.encoder = MambaEncoder(d, cfg.d_state, cfg.expand, cfg.d_conv, cfg.num_layers, cfg.dropout,
+                                        cfg.dt_min, cfg.dt_max)
         self.graph_layers = nn.ModuleList()
         if cfg.graph_enabled:
             edge_index, edge_attr = build_edge_tensors(edges, node_ids, cfg.graph_direction,
@@ -106,7 +129,9 @@ class STGMamba(nn.Module):
         in standardised log1p flow space."""
         b, _, n, _ = x_past.shape
         seq = build_sequence(x_past, x_future, self.cfg.rain_channel)            # [B, T, N, F+1]
-        z = self.input_proj(seq) + self.static_proj(static)[:, None]             # [B, T, N, d]
+        z = self.input_proj(seq)                                                 # [B, T, N, d]
+        if self.cfg.use_static:
+            z = z + self.static_proj(static)[:, None]
         z = z.permute(0, 2, 1, 3).reshape(b * n, seq.shape[1], -1)               # [B*N, T, d]
         hidden = self.encoder(z)                                                 # [B*N, T, d]
         if self.cfg.decoder == "per_lead":

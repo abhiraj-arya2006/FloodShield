@@ -1,0 +1,7 @@
+# Phase 3a: more seeds of the v1 setup, for the ensemble-size curve.
+# Seeds 42, 1 and 2 are the existing v1 checkpoints (phase2.yaml, group v1).
+margin: 0.10
+experiments:
+  - group: v1_more_seeds
+    args: [--decoder, per_lead, --high-flow-weight, 5]
+    seeds: [3, 4, 5, 6, 7, 8, 9]

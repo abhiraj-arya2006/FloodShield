@@ -1,0 +1,23 @@
+# Phase 2: baselines and ablations (docs/accuracy_improvement_plan.md).
+# Every group changes ONE thing from v1 (per_lead decoder, high-flow weight 5,
+# Mamba encoder, river graph on, static features on). Scored on validation only.
+margin: 0.10
+experiments:
+  - group: v1                 # the served model, scored with the same code as everything else
+    existing_runs: [stg_mamba_perlead_hf5, stg_mamba_perlead_hf5_s1, stg_mamba_perlead_hf5_s2]
+    seeds: [42, 1, 2]
+  - group: lstm_nograph       # standard regional LSTM baseline (Kratzert et al., 2019)
+    args: [--decoder, per_lead, --high-flow-weight, 5, --encoder, lstm, --graph, "off"]
+    seeds: [42, 1, 2]
+  - group: graph_off          # what the river graph adds
+    args: [--decoder, per_lead, --high-flow-weight, 5, --graph, "off"]
+    seeds: [42, 1, 2]
+  - group: static_off         # what the catchment attributes add
+    args: [--decoder, per_lead, --high-flow-weight, 5, --model-set, model.use_static=false]
+    seeds: [42, 1, 2]
+  - group: lstm_graph         # LSTM encoder with the river graph: is it Mamba or the graph?
+    args: [--decoder, per_lead, --high-flow-weight, 5, --encoder, lstm]
+    seeds: [42, 1, 2]
+  - group: hf1                # no high-flow weighting
+    args: [--decoder, per_lead, --high-flow-weight, 1]
+    seeds: [42, 1, 2]

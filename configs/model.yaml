@@ -84,6 +84,8 @@ model:
   num_layers: 2        # Mamba blocks; weights shared across gauges
   dropout: 0.1
   head_hidden: 64
+  use_static: true     # false = ablation without the static catchment features
+  encoder: mamba       # mamba | lstm (baseline; see src/floodshield/models/stg_mamba.py)
   decoder: last_step   # last_step | per_lead (see src/floodshield/models/stg_mamba.py)
 
 output:
