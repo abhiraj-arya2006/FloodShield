@@ -48,3 +48,30 @@ def flood_contingency(pred: np.ndarray, obs: np.ndarray, threshold: float) -> di
         "hit_rate": hits / (hits + misses) if hits + misses else math.nan,
         "false_alarm_ratio": false_alarms / (hits + false_alarms) if hits + false_alarms else math.nan,
     }
+
+
+def categorical_scores(hits: int, misses: int, false_alarms: int, correct_negatives: int | None = None) -> dict:
+    """Standard yes/no forecast scores from a 2x2 table (NaN where undefined).
+
+    pod   probability of detection, hits / (hits + misses)
+    far   false-alarm ratio, false_alarms / (hits + false_alarms)
+    csi   critical success index, hits / (hits + misses + false_alarms)
+    f1    2 hits / (2 hits + misses + false_alarms)
+    bias  frequency bias, (hits + false_alarms) / (hits + misses); 1 = as many alerts as floods
+    pss   Peirce skill score, pod - false-alarm rate; needs correct_negatives
+    """
+    def ratio(a: float, b: float) -> float:
+        return a / b if b else math.nan
+
+    out = {
+        "pod": ratio(hits, hits + misses),
+        "far": ratio(false_alarms, hits + false_alarms),
+        "csi": ratio(hits, hits + misses + false_alarms),
+        "f1": ratio(2 * hits, 2 * hits + misses + false_alarms),
+        "bias": ratio(hits + false_alarms, hits + misses),
+        "pss": math.nan,
+    }
+    if correct_negatives is not None:
+        pofd = ratio(false_alarms, false_alarms + correct_negatives)
+        out["pss"] = out["pod"] - pofd
+    return out

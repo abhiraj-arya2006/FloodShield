@@ -1,0 +1,61 @@
+{
+ "objective": "maximise CSI pooled over leads 2-4 on the 3 fitting years",
+ "min_gauge_flood_days": 10,
+ "folds": [
+  {
+   "held_out_year": 2009,
+   "global_margin": 0.06,
+   "gauges_with_own_margin": 46
+  },
+  {
+   "held_out_year": 2010,
+   "global_margin": -0.02,
+   "gauges_with_own_margin": 46
+  },
+  {
+   "held_out_year": 2011,
+   "global_margin": 0.06,
+   "gauges_with_own_margin": 46
+  },
+  {
+   "held_out_year": 2012,
+   "global_margin": 0.06,
+   "gauges_with_own_margin": 46
+  }
+ ],
+ "scores_on_held_out_years": {
+  "fixed_0.10": {
+   "pod": 0.7975,
+   "far": 0.3949,
+   "csi": 0.5246,
+   "f1": 0.6881,
+   "bias": 1.318,
+   "pss": 0.7703,
+   "hits": 7477,
+   "misses": 1898,
+   "false_alarms": 4879
+  },
+  "global_cv": {
+   "pod": 0.7607,
+   "far": 0.3732,
+   "csi": 0.5236,
+   "f1": 0.6873,
+   "bias": 1.2138,
+   "pss": 0.7371,
+   "hits": 7132,
+   "misses": 2243,
+   "false_alarms": 4247
+  },
+  "per_gauge_cv": {
+   "pod": 0.7573,
+   "far": 0.3687,
+   "csi": 0.5251,
+   "f1": 0.6886,
+   "bias": 1.1997,
+   "pss": 0.7342,
+   "hits": 7100,
+   "misses": 2275,
+   "false_alarms": 4147
+  }
+ }
+}

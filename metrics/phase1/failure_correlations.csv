@@ -1,0 +1,17 @@
+attribute,spearman_rho,p_value
+log10_area_km2,0.638,0.0
+total_storage_m3,0.481,0.0007
+num_dams,0.423,0.0034
+high_prec_freq_train,-0.38,0.0091
+soil_depth_m,0.375,0.0102
+urban_frac_2005,0.311,0.0356
+elev_mean_m,-0.276,0.0638
+p_mean_train,0.191,0.203
+aridity_p_pet_train,0.173,0.2496
+tavg_mean_train,0.125,0.4073
+trees_frac,0.111,0.4624
+crops_frac_2005,0.1,0.5075
+slope_mean_pct,-0.075,0.6189
+clay_frac_top,-0.066,0.6643
+water_frac,0.057,0.7053
+sand_frac_top,0.019,0.898
