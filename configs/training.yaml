@@ -1,7 +1,7 @@
 # Training configuration (nothing trained yet). Window sizes and features
 # live in configs/model.yaml. ALL VALUES ARE PROPOSED unless stated.
 
-device: mps
+device: auto           # cuda (NVIDIA) > mps (Apple GPU) > fallback_device; see utils/device.py
 fallback_device: cpu
 dtype: float32
 

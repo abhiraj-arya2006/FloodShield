@@ -1,7 +1,7 @@
 # STG-Mamba model configuration (model not implemented). ALL VALUES PROPOSED.
 
-device: mps            # PRIMARY device: Apple GPU via PyTorch MPS
-fallback_device: cpu   # used only if MPS is unavailable (logged as a WARNING)
+device: auto           # cuda (NVIDIA) > mps (Apple GPU) > fallback_device; see utils/device.py
+fallback_device: cpu   # used only if no GPU is available (logged as a WARNING)
 dtype: float32         # float32 only on MPS (no float64, no float16/bfloat16)
 
 input:

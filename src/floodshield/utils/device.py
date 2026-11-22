@@ -1,17 +1,16 @@
 """Compute-device selection.
 
-Policy: the Apple GPU via PyTorch MPS is the PRIMARY device for all training
-and inference. CPU is only a fallback.
+``preferred`` is one of:
 
-- Select ``torch.device("mps")`` if ``torch.backends.mps.is_available()`` and
-  ``torch.backends.mps.is_built()``.
-- Fall back to CPU only if MPS is unavailable, and in that case log a clear
-  WARNING stating that training will be slow.
-- Never fall back silently.
-- Use float32 only on MPS: no float64; avoid float16/bfloat16.
-- ``PYTORCH_ENABLE_MPS_FALLBACK=1`` (see .env.example) lets individual
-  unsupported ops run on CPU instead of crashing. Code should log when ops fall
-  back, because heavy fallback defeats the purpose of using the GPU.
+- ``"auto"``: the first available of CUDA (NVIDIA GPU), MPS (Apple GPU), then
+  ``fallback``.
+- ``"cuda"`` or ``"mps"``: that GPU if available, else ``fallback``.
+- anything else (e.g. ``"cpu"``): used as given.
+
+Falling back from a requested GPU always logs a WARNING; never silently.
+Use float32 only (no float64; avoid float16/bfloat16), as on MPS.
+``PYTORCH_ENABLE_MPS_FALLBACK=1`` (see .env.example) lets individual ops that
+MPS does not support run on CPU instead of crashing.
 """
 
 import logging
@@ -21,12 +20,30 @@ import torch
 log = logging.getLogger(__name__)
 
 
-def get_device(preferred: str = "mps", fallback: str = "cpu") -> torch.device:
-    if preferred != "mps":
+def _cuda_ok() -> bool:
+    return torch.cuda.is_available()
+
+
+def _mps_ok() -> bool:
+    return torch.backends.mps.is_built() and torch.backends.mps.is_available()
+
+
+def get_device(preferred: str = "auto", fallback: str = "cpu") -> torch.device:
+    if preferred == "auto":
+        if _cuda_ok():
+            return torch.device("cuda")
+        if _mps_ok():
+            return torch.device("mps")
+        available = False
+    elif preferred == "cuda":
+        available = _cuda_ok()
+    elif preferred == "mps":
+        available = _mps_ok()
+    else:
         return torch.device(preferred)
-    if torch.backends.mps.is_built() and torch.backends.mps.is_available():
-        return torch.device("mps")
-    message = f"WARNING: MPS is not available; running on {fallback}. Training will be slow."
+    if available:
+        return torch.device(preferred)
+    message = f"WARNING: no GPU available for '{preferred}'; running on {fallback}. Training will be slow."
     log.warning(message)
     print(message, flush=True)
     return torch.device(fallback)
